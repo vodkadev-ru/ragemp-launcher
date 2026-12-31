@@ -101,7 +101,7 @@ static std::wstring FindRageDir()
 }
 
 static std::wstring rageDir;
-static bool useOffline, quick=true;
+static bool useOffline;
 static direct::Session session;
 static const wchar_t* prefs=L"Software\\TinyRageLauncher";
 
@@ -135,13 +135,12 @@ static void LoadSettings() {
     n=sizeof(flags);
     RegGetValueW(HKEY_CURRENT_USER,prefs,L"Mode",RRF_RT_REG_DWORD,nullptr,&flags,&n);
     useOffline=(flags&1) && IsFile(rageDir+L"\\updater.patched.exe");
-    quick=(flags&2)!=0;
 }
 static void SaveSettings() {
     HKEY key;
     if(RegCreateKeyExW(HKEY_CURRENT_USER,prefs,0,nullptr,0,KEY_SET_VALUE,nullptr,&key,nullptr)) return;
     RegSetValueExW(key,L"Path",0,REG_SZ,(const BYTE*)rageDir.c_str(),DWORD((rageDir.size()+1)*2));
-    DWORD flags=(useOffline?1:0)|(quick?2:0);
+    DWORD flags=useOffline?1:0;
     RegSetValueExW(key,L"Mode",0,REG_DWORD,(const BYTE*)&flags,sizeof(flags));
     if(ValidIP(g_app.server) && ValidPort(g_app.port)){
         RegSetValueExA(key,"IP",0,REG_SZ,(const BYTE*)g_app.server,DWORD(strlen(g_app.server)+1));
@@ -212,8 +211,6 @@ static void OnConnect() {
     if(!IsFile(exe) || !IsFile(rageDir+L"\\ragemp_v.exe"))
         return SetStatus("Проверь папку RAGE MP и выбранный режим",true);
     SaveSettings();
-    if(quick && !session.install(rageDir,g_app.server,g_app.port))
-        return SetStatus("Проверь права, версию index.rui и резервную копию",true);
     if(!WriteRegistry("launch2.ip",g_app.server) || !WriteRegistry("launch2.port",g_app.port)){
         session.restore();
         return SetStatus("Не удалось сохранить адрес в реестре RAGE MP",true);
@@ -303,8 +300,6 @@ static void DrawUI() {
     pos(459,290); ImGui::SetNextItemWidth(149);
     ImGui::InputTextWithHint("##port","22005",g_app.port,sizeof(g_app.port),ImGuiInputTextFlags_CharsDecimal);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{3,3});
-    pos(32,351); ImGui::Checkbox("Без меню RAGE MP",&quick);
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Временно заменяет rui\\index.rui на 45 секунд");
     pos(344,351); ImGui::Checkbox("Без обновлений",&useOffline);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Требуется updater.patched.exe в папке клиента");
     ImGui::PopStyleVar();
