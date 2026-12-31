@@ -1,0 +1,13 @@
+build/
+build_vs/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.tlog
+*.recipe
+*.vcxproj*
+*.sln
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
